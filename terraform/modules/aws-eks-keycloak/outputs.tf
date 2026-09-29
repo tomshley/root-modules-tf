@@ -42,3 +42,12 @@ output "admin_console_url" {
   description = "Keycloak admin console URL (in-cluster, HTTP). When TLS is configured via extra_helm_values, consumers must reconstruct the URL with https://."
   value       = module.keycloak.admin_console_url
 }
+output "app_association_port_name" {
+  description = "Kubernetes port name of the app-association sidecar's container port (\"app-assoc\" on 8081), present when app_association_enabled. Consumers routing a Service port through the proxy must set that port's targetPort to this name. NOTE: reference this from resources OUTSIDE the module call that enables the sidecar (e.g. a second Helm values document), never from values fed back into this module — that would create a dependency cycle."
+  value       = module.keycloak.app_association_port_name
+}
+
+output "app_association_config_map_name" {
+  description = "Name of the ConfigMap holding the nginx config and association files, when app_association_enabled (null otherwise). For verification: kubectl get configmap <name> -o yaml."
+  value       = module.keycloak.app_association_config_map_name
+}

@@ -25,12 +25,19 @@ module "keycloak" {
     "app.kubernetes.io/part-of"    = "keycloak"
     "eks.amazonaws.com/cluster"    = var.cluster_name
   }, var.tags)
-  db_secret_annotations     = { "secrets-manager/arn" = var.db_secret_arn }
-  admin_secret_annotations  = var.admin_secret_arn != null ? { "secrets-manager/arn" = var.admin_secret_arn } : {}
-  resources_requests_cpu    = var.resources_requests_cpu
-  resources_requests_memory = var.resources_requests_memory
-  resources_limits_cpu      = var.resources_limits_cpu
-  resources_limits_memory   = var.resources_limits_memory
-  helm_timeout              = var.helm_timeout
-  extra_helm_values         = var.extra_helm_values
+  db_secret_annotations                     = { "secrets-manager/arn" = var.db_secret_arn }
+  admin_secret_annotations                  = var.admin_secret_arn != null ? { "secrets-manager/arn" = var.admin_secret_arn } : {}
+  resources_requests_cpu                    = var.resources_requests_cpu
+  resources_requests_memory                 = var.resources_requests_memory
+  resources_limits_cpu                      = var.resources_limits_cpu
+  resources_limits_memory                   = var.resources_limits_memory
+  helm_timeout                              = var.helm_timeout
+  extra_helm_values                         = var.extra_helm_values
+  app_association_enabled                   = var.app_association_enabled
+  app_association_team_id                   = var.app_association_team_id
+  app_association_ios_bundle_id             = var.app_association_ios_bundle_id
+  app_association_callback_path             = var.app_association_callback_path
+  app_association_android_package           = var.app_association_android_package
+  app_association_android_cert_fingerprints = var.app_association_android_cert_fingerprints
+  app_association_nginx_image               = var.app_association_nginx_image
 }

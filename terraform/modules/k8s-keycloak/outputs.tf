@@ -7,3 +7,5 @@ output "keycloak_service_port" { value = var.service_port }
 output "base_url" { value = "http://${local.service_host}${local.port_suffix}" }
 output "jwks_uri_template" { value = "http://${local.service_host}${local.port_suffix}/realms/{realm}/protocol/openid-connect/certs" }
 output "admin_console_url" { value = "http://${local.service_host}${local.port_suffix}/admin" }
+output "app_association_port_name" { value = local.app_association_port_name }
+output "app_association_config_map_name" { value = var.app_association_enabled ? kubernetes_config_map.app_association[0].metadata[0].name : null }

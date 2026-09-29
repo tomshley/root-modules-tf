@@ -186,3 +186,72 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+# --- App association files (iOS Universal Links / Android App Links) ---
+#
+# Deploys an nginx sidecar in the Keycloak pod that serves the two
+# platform association files required for HTTPS OAuth callbacks:
+#   /.well-known/apple-app-site-association  (iOS)
+#   /.well-known/assetlinks.json            (Android)
+# All other traffic is reverse-proxied to the Keycloak container in the
+# same pod (127.0.0.1:8080). The sidecar listens on container port 8081
+# with the Kubernetes port name "app-assoc" — consumers wiring an
+# NLB/Service listener through the proxy must set their Service port's
+# targetPort to "app-assoc" (see app_association_port_name output).
+#
+# Serving requirements enforced by Apple/Google (missing any one fails
+# validation silently): HTTP 200 directly (no redirects — Apple's fetcher
+# does not follow them), Content-Type: application/json, and public
+# unauthenticated access. The nginx config satisfies all three.
+
+variable "app_association_enabled" {
+  description = "Deploy the nginx app-association sidecar alongside Keycloak. Serves /.well-known/apple-app-site-association and /.well-known/assetlinks.json from a ConfigMap and reverse-proxies all other traffic to Keycloak on 127.0.0.1:8080. When enabled, the module also opens the sidecar's container port (8081, name \"app-assoc\") in the chart's NetworkPolicy — the default policy only admits the Keycloak container ports."
+  type        = bool
+  default     = false
+}
+
+variable "app_association_team_id" {
+  description = "Apple Developer Team ID for the app that will handle the OAuth callback (10-character identifier from the Apple Developer Membership page). Rendered into the AASA file's appID entries. May be null while the ID is being procured — the AASA still serves valid JSON with a placeholder, and a plan-time check warns; iOS Universal Links will not validate until the real value is supplied."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.app_association_team_id == null || can(regex("^[A-Z0-9]{10}$", var.app_association_team_id))
+    error_message = "app_association_team_id must be the 10-character Apple Developer Team ID (uppercase alphanumeric), or null."
+  }
+}
+
+variable "app_association_ios_bundle_id" {
+  description = "iOS app bundle identifier rendered into the AASA file (combined with team_id as \"<team_id>.<bundle_id>\"). May be null while the app identity is being confirmed — see app_association_team_id for the placeholder behavior."
+  type        = string
+  default     = null
+}
+
+variable "app_association_callback_path" {
+  description = "Path prefix of the OAuth callback inside the app, rendered into the AASA file's applinks paths as \"<path>*\". Must match the redirect URI path registered on the Keycloak client (e.g. \"/mobile/oauthredirect\")."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.app_association_callback_path == null || can(regex("^/[^?#]*[^?#*]$", var.app_association_callback_path))
+    error_message = "app_association_callback_path must start with '/' and contain no query, fragment, or trailing '*' (the AASA wildcard is appended by the module)."
+  }
+}
+
+variable "app_association_android_package" {
+  description = "Android app package name rendered into assetlinks.json. May be null while the app identity is being confirmed — see app_association_team_id for the placeholder behavior."
+  type        = string
+  default     = null
+}
+
+variable "app_association_android_cert_fingerprints" {
+  description = "SHA-256 fingerprints (colon-separated hex, as printed by keytool -list -v) of the Android signing certificates authorized for the app link. Multiple entries are allowed (e.g. staging debug key + production release key). May be empty while the fingerprints are being procured — assetlinks.json serves an empty fingerprint list and Android verification fails (with a plan-time warning) until real values are supplied."
+  type        = list(string)
+  default     = []
+}
+
+variable "app_association_nginx_image" {
+  description = "Container image for the app-association sidecar. Must be an unprivileged nginx image (nginxinc/nginx-unprivileged): the sidecar runs non-root with a read-only root filesystem, and that image keeps nginx's pid file and all temp paths under /tmp so a single writable emptyDir mounted at /tmp suffices. The stock nginx image declares VOLUME /var/cache/nginx, which stays root-owned 0755 and makes it unusable for a hardened non-root sidecar. Pinned by digest for supply-chain determinism; override to move to a newer version."
+  type        = string
+  default     = "nginxinc/nginx-unprivileged:1.28-alpine@sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8"
+}

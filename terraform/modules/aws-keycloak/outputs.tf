@@ -14,3 +14,5 @@ output "admin_console_url" {
     error_message = "Either admin_password or admin_secret_arn must be provided. Without both, Keycloak would start with no usable admin credentials."
   }
 }
+output "app_association_port_name" { value = module.keycloak.app_association_port_name }
+output "app_association_config_map_name" { value = module.keycloak.app_association_config_map_name }

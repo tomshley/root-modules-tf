@@ -100,3 +100,44 @@ variable "extra_helm_values" {
   type    = list(string)
   default = []
 }
+
+# --- App association files (iOS Universal Links / Android App Links) ---
+
+variable "app_association_enabled" {
+  type    = bool
+  default = false
+}
+variable "app_association_team_id" {
+  type    = string
+  default = null
+
+  validation {
+    condition     = var.app_association_team_id == null || can(regex("^[A-Z0-9]{10}$", var.app_association_team_id))
+    error_message = "app_association_team_id must be the 10-character Apple Developer Team ID (uppercase alphanumeric), or null."
+  }
+}
+variable "app_association_ios_bundle_id" {
+  type    = string
+  default = null
+}
+variable "app_association_callback_path" {
+  type    = string
+  default = null
+
+  validation {
+    condition     = var.app_association_callback_path == null || can(regex("^/[^?#]*[^?#*]$", var.app_association_callback_path))
+    error_message = "app_association_callback_path must start with '/' and contain no query, fragment, or trailing '*' (the AASA wildcard is appended by the module)."
+  }
+}
+variable "app_association_android_package" {
+  type    = string
+  default = null
+}
+variable "app_association_android_cert_fingerprints" {
+  type    = list(string)
+  default = []
+}
+variable "app_association_nginx_image" {
+  type    = string
+  default = "nginxinc/nginx-unprivileged:1.28-alpine@sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8"
+}
