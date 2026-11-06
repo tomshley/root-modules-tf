@@ -1,3 +1,16 @@
+# Copyright (c) 2017–present Tomshley LLC
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 variable "project_name_prefix" {
   type        = string
   description = "Naming prefix for all resources created by this module"
@@ -169,6 +182,17 @@ variable "reader_instance_count" {
   validation {
     condition     = var.reader_instance_count >= 0 && var.reader_instance_count <= 15
     error_message = "reader_instance_count must be between 0 and 15."
+  }
+}
+
+variable "activation_policy" {
+  type        = string
+  default     = null
+  description = "ALWAYS keeps the writer and readers running; NEVER removes every instance, the writer and reader_instance_count readers alike, while the cluster stays with its storage, data, endpoints, master credential, and tenant secrets, so no compute is charged and nothing a consumer reads changes. Returning to ALWAYS, or null, creates the instances again under the same identifiers; each takes several minutes. Null keeps the long-standing behavior, so an existing consumer re-plans to zero changes. While NEVER, nothing can connect, so changes inside the database cannot be made. The counterpart of gcp-cloudsql-postgres's activation_policy, which stops the instance instead: Aurora can stop a cluster for at most seven days before AWS starts it again, so removing the instances is what keeps compute off for as long as the pause lasts. Aurora readers are removed with the writer, so NEVER needs no reader count of zero here."
+
+  validation {
+    condition     = var.activation_policy == null ? true : contains(["ALWAYS", "NEVER"], var.activation_policy)
+    error_message = "activation_policy must be ALWAYS or NEVER."
   }
 }
 

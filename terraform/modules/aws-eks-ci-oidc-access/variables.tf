@@ -1,3 +1,16 @@
+# Copyright (c) 2017–present Tomshley LLC
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 variable "project_name_prefix" {
   type        = string
   description = "Project name prefix for resource naming."
@@ -79,6 +92,13 @@ variable "policy_arns" {
   type        = list(string)
   default     = []
   description = "IAM policy ARNs to attach to the CI deploy role (e.g., ECR read, EKS describe)."
+}
+
+variable "cluster_enabled" {
+  type        = bool
+  default     = true
+  nullable    = false
+  description = "Whether the cluster exists. False removes the access entry and its policy association with the cluster while the CI identity — the OIDC provider and the deploy role with its trust — stays, so the pipeline that recreates the cluster keeps working."
 }
 
 variable "eks_cluster_name" {

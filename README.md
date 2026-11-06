@@ -27,7 +27,7 @@ Composable Terraform modules for multi-cloud Kubernetes provisioning and Cloudfl
 |---|---|---|---|
 | `gcp-project-with-api` | GCP | Project factory with API enablement | Stable |
 | `gcp-network` | GCP | Dedicated dual-stack GKE network with private service access | **New** |
-| `gcp-gke-cluster` | GCP | GKE cluster consuming an explicit network contract with Workload Identity | Stable |
+| `gcp-gke-cluster` | GCP | GKE cluster consuming an explicit network contract with Workload Identity, with Managed Prometheus switchable for a pause | Stable |
 | `gcp-gke-nodepool` | GCP | Generic single-pool nodepool (instantiate N times) | Stable |
 | `gcp-gke-external-nat` | GCP | Cloud NAT for private GKE clusters | Stable |
 | `gcp-gke-metrics-server` | GCP | Compatibility shim for k8s-metrics-server | **New** |
@@ -40,7 +40,9 @@ Composable Terraform modules for multi-cloud Kubernetes provisioning and Cloudfl
 | `gcp-cloudsql-postgres` | GCP | Private Cloud SQL PostgreSQL primary and optional readers | **New** |
 | `gcp-memorystore-redis` | GCP | Private authenticated Memorystore for Redis | **New** |
 | `gcp-karpenter-prereqs` | GCP | Pre-1.0 Karpenter GCP identity and least-privilege IAM | **New** |
-| `gcp-karpenter-controller` | GCP | Pre-1.0 Karpenter GCP controller Helm releases | **New** |
+| `gcp-karpenter-controller` | GCP | Pre-1.0 Karpenter GCP CRD and controller Helm releases, composing the two modules below | **New** |
+| `gcp-karpenter-crds` | GCP | Pre-1.0 Karpenter GCP CRD Helm release | **New** |
+| `gcp-karpenter-controller-release` | GCP | Pre-1.0 Karpenter GCP controller Helm release without its CRDs | **New** |
 | `k8s-grafana-alloy` | Kubernetes | Portable Grafana Alloy base module | **New** |
 | `k8s-metrics-server` | Kubernetes | Portable Metrics Server base module | **New** |
 | `k8s-keycloak` | Kubernetes | Portable Keycloak deployment from resolved credentials | **New** |
@@ -48,16 +50,16 @@ Composable Terraform modules for multi-cloud Kubernetes provisioning and Cloudfl
 | `gcp-keycloak` | GCP | Secret Manager credential resolution for k8s-keycloak | **New** |
 | `aws-eks-vpc` | AWS | Dedicated VPC with public/private subnets, NAT per AZ | **New** |
 | `aws-eks-cluster` | AWS | EKS control plane with KMS, OIDC, CloudWatch | **New** |
-| `aws-eks-nodegroup` | AWS | Generic managed node group (instantiate N times) | **New** |
+| `aws-eks-nodegroup` | AWS | Generic managed node group (instantiate N times), holdable at a fixed size or at zero, as `gcp-gke-nodepool` is | **New** |
 | `aws-eks-karpenter-prereqs` | AWS | IAM + SQS + EventBridge for Karpenter (no Helm) | **New** |
 | `aws-eks-karpenter-controller` | AWS | Karpenter controller deployment on EKS with service account and configuration | **New** |
 | `aws-eks-metrics-server` | AWS | Compatibility shim for k8s-metrics-server | **New** |
 | `aws-eks-grafana-alloy` | AWS | Compatibility shim for k8s-grafana-alloy | **New** |
 | `aws-eks-irsa` | AWS | Generic IRSA role factory | **New** |
-| `aws-eks-aurora-cluster` | AWS | Generic Aurora PostgreSQL Serverless v2 module with workload presets (event-store, read-store, generic) and per-field overrides | **New** |
+| `aws-eks-aurora-cluster` | AWS | Generic Aurora PostgreSQL Serverless v2 module with workload presets (event-store, read-store, generic), per-field overrides, and an `activation_policy` that removes its instances and keeps the cluster and data, like stopping `gcp-cloudsql-postgres` | **New** |
 | `aws-eks-keycloak` | AWS | Compatibility shim for aws-keycloak and k8s-keycloak | **New** |
 | `aws-eks-secure-s3` | AWS | Hardened S3 bucket with TLS-only policy and IRSA-ready IAM policies | **New** |
-| `cloudflare-domain-baseline` | Cloudflare | Baseline SSL/TLS posture, curated DNS, optional Origin CA | **New** |
+| `cloudflare-domain-baseline` | Cloudflare | Baseline SSL/TLS posture, curated DNS, optional Origin CA and custom error pages | **New** |
 | `cloudflare-website-acceleration` | Cloudflare | Public website HTTPS, redirects, cache rules, edge settings | **New** |
 | `cloudflare-preview-website` | Cloudflare | Tunnel-backed publication of one or more hostnames, across zones, through a single tunnel | **New** |
 | `cloudflare-access-guard` | Cloudflare | Access protection for an existing hostname with email/email-domain allow rules | **New** |
@@ -77,12 +79,15 @@ Composable Terraform modules for multi-cloud Kubernetes provisioning and Cloudfl
 | `postgres-binding` | Generic | Resource-less portable PostgreSQL connection binding | **New** |
 | `redis-service-contract` | Generic | Resource-less Redis persistence, availability, and access contract | **New** |
 | `node-provisioning-contract` | Generic | Resource-less scheduling, capacity, and disruption contract | **New** |
+| `karpenter-controller-contract` | Generic | Resource-less Karpenter controller replica, placement, preference-policy, and PriorityClass contract shared by the AWS and GCP controller modules | **New** |
 
 ### Examples
 
 - `terraform/examples/gcp-gke-full-stack/` — GKE network + cluster + system/workload pools + NAT
 - `terraform/examples/gcp-cloudsql-connection-contract/` — Private Cloud SQL connection and writer-only reader endpoint contract
 - `terraform/examples/gcp-gke-karpenter-network-tag-contract/` — Karpenter GCENodeClass network-tag contract
+- `terraform/examples/gcp-gke-environment-pause/` — Two-root pause of a GKE environment: baseline pool at zero nodes, Cloud SQL stopped, Managed Prometheus off, the Karpenter controller (placed off its own nodes, with the Ignore preference policy) removed with its CRDs kept, a guard that refuses the pause while Karpenter has nodes, and one that refuses reinstalling the controller before Managed Prometheus is back
+- `terraform/examples/aws-eks-environment-pause/` — The same two-root pause on EKS: baseline node group at zero nodes, Aurora instances removed with the cluster and its data kept, Karpenter controller removed with its CRDs kept by Helm, and the same NodeClaim guard
 - `terraform/examples/aws-eks-full-stack/` — EKS cluster + system/workload nodes + Karpenter prereqs + IRSA
 - `terraform/examples/aws-eks-grafana-alloy/` — EKS Grafana Alloy/k8s-monitoring collectors with inline-token credential path and annotation autodiscovery
 - `terraform/examples/aws-eks-aurora-event-store/` — Write-optimized Aurora cluster (event-store preset)
@@ -127,6 +132,14 @@ Composable Terraform modules for multi-cloud Kubernetes provisioning and Cloudfl
 
 - `aws-eks-cluster` requires explicit `public_access_cidrs`
 - `gcp-gke-cluster` requires explicit `master_authorized_networks_cidr_blocks`
+- `gcp-gke-cluster` supports `location_mode = "zonal"` to place the control
+  plane at `google_region_zone`; the matching `gcp-gke-nodepool`
+  `google_container_cluster_location` and `gcp-gke-karpenter-controller`
+  `cluster_location` must also use that zone. A zonal control plane is
+  unavailable during control-plane upgrades and zone outages. A pool/cluster
+  location mismatch fails at plan time for an existing cluster and at apply
+  time for a cluster created in the same run; wiring the cluster's location
+  output avoids it.
 - **EKS API access** is restricted via required `public_access_cidrs`
 - **GKE control plane access** is restricted via required `master_authorized_networks_cidr_blocks`
 - **Outbound security group egress is open by default** for the EKS control plane; consumer root modules must further restrict it if required
@@ -141,11 +154,13 @@ Composable Terraform modules for multi-cloud Kubernetes provisioning and Cloudfl
 
 ## Usage
 
+Compose modules from `terraform/modules/` in a consumer root configuration. Run initialization, validation, planning, and application through that consumer stack's Makefile so its backend and credential configuration are loaded consistently.
+
+For non-mutating library checks in this repository:
+
 ```bash
-cd terraform/<module>
-terraform init
-terraform plan
-terraform apply
+make -C terraform/tests contract-check
+make -C terraform/tests quality-check
 ```
 
 ---
@@ -164,7 +179,7 @@ See SECURITY.md.
 
 ## License
 
-Apache License 2.0. See LICENSE and NOTICE.md.
+Apache License 2.0. See LICENSE and NOTICE.
 
 ---
 

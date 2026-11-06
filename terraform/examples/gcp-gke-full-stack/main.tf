@@ -1,3 +1,16 @@
+# Copyright (c) 2017–present Tomshley LLC
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 ###############################################################################
 # GCP GKE Full Stack — Reference Composition
 #
@@ -84,6 +97,7 @@ module "system_pool" {
   project_name_prefix                = var.project_name_prefix
   google_region                      = var.google_region
   pool_name_suffix                   = "system"
+  google_container_cluster_location  = module.cluster.google_container_cluster_gke_cluster_location
   google_container_cluster_self_link = module.cluster.google_container_cluster_gke_cluster_self_link
   google_service_account_email       = module.cluster.google_service_account_gke_service_account_email
 
@@ -114,6 +128,7 @@ module "workload_pool" {
   project_name_prefix                = var.project_name_prefix
   google_region                      = var.google_region
   pool_name_suffix                   = "workload"
+  google_container_cluster_location  = module.cluster.google_container_cluster_gke_cluster_location
   google_container_cluster_self_link = module.cluster.google_container_cluster_gke_cluster_self_link
   google_service_account_email       = module.cluster.google_service_account_gke_service_account_email
 

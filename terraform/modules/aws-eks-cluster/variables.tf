@@ -1,3 +1,16 @@
+# Copyright (c) 2017–present Tomshley LLC
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 variable "project_name_prefix" {
   type = string
 }
@@ -68,6 +81,13 @@ variable "bootstrap_cluster_creator_admin_permissions" {
   type        = bool
   default     = true
   description = "Whether the cluster creator IAM principal gets admin access. ForceNew — must match the value used at cluster creation to avoid replacement."
+}
+
+variable "cluster_enabled" {
+  type        = bool
+  default     = true
+  nullable    = false
+  description = "Whether the cluster exists. False removes the cluster itself while keeping every other resource this module owns — identities, keys, and network prerequisites — so a stopped environment keeps its data and credentials, and returning to true recreates the cluster with the same identities. Stable outputs keep their values while it is off; genuinely cluster-bound outputs return null."
 }
 
 variable "tags" {

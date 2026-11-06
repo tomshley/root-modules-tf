@@ -1,3 +1,16 @@
+# Copyright (c) 2017–present Tomshley LLC
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 resource "aws_iam_role" "node_role" {
   name = "${var.project_name_prefix}-eks-node-${var.node_group_name}-role"
 
@@ -82,10 +95,12 @@ resource "aws_eks_node_group" "node_group" {
   capacity_type  = var.capacity_type
   ami_type       = var.ami_type
 
+  # A fixed node_count pins every size; EKS refuses a maximum below 1, so a
+  # group held at 0 nodes keeps a maximum of 1.
   scaling_config {
-    desired_size = var.desired_size
-    max_size     = var.max_size
-    min_size     = var.min_size
+    desired_size = var.node_count == null ? var.desired_size : var.node_count
+    max_size     = var.node_count == null ? var.max_size : max(var.node_count, 1)
+    min_size     = var.node_count == null ? var.min_size : var.node_count
   }
 
   launch_template {

@@ -1,3 +1,16 @@
+# Copyright (c) 2017–present Tomshley LLC
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 # State migration from aws-eks-event-journal-db (pre-v1.4.0) to
 # aws-eks-aurora-cluster. Consumers that previously used the single-purpose
 # module keep their existing resources without destroy/recreate when they
@@ -69,3 +82,12 @@ moved {
 #   + aws_vpc_security_group_ingress_rule.allowed["sg-xxx"]   (created)
 # This is a one-time destroy+create cycle (brief connectivity blip).
 # Deduplicates automatically and eliminates index-shift races.
+
+# v3.0.1 — The writer gained a count, so activation_policy NEVER can remove
+# every instance and keep the cluster. This applies to every consumer and
+# chains after the event_journal_writer move above: a writer at either address
+# lands at [0] without replacement.
+moved {
+  from = aws_rds_cluster_instance.writer
+  to   = aws_rds_cluster_instance.writer[0]
+}

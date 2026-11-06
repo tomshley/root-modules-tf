@@ -1,8 +1,95 @@
+# root-modules-tf v2.9.1
+
+**Date:** 2026-10-28
+
+## Changed
+
+- Apache License 2.0 applied consistently: verbatim LICENSE text, NOTICE rename, Apache short header in every first-party source file, corrected license metadata.
+
+---
+
 # Changelog
 
 All notable changes to this project are documented in this file.
 
 This project follows Semantic Versioning.
+
+---
+
+## [3.2.1] — 2026-11-02
+
+### Added
+
+- **gcp-gke-environment-pause/node-provisioning**: the example installs a scale-down PodDisruptionBudget beside each GKE-managed kube-system Deployment — the cluster autoscaler will not evict a kube-system pod that has no budget, so a spare node can survive a pool scale-down. The budgets permit one eviction at a time, are named `*-scale-down` to keep clear of the budgets GKE installs itself, stay while paused, and leave with the cluster on down.
+
+---
+
+## [3.2.0] — 2026-11-02
+
+### Added
+
+- **aws-eks-cluster**, **gcp-gke-cluster**: `cluster_enabled` removes the cluster itself while keeping every other resource the module owns — identities, keys, and network prerequisites — so a stopped environment keeps its data and credentials, and returning to `true` recreates the cluster under the same identities. Stable outputs keep their values while the cluster is off; genuinely cluster-bound outputs return `null`. `moved` blocks carry an existing cluster to its counted address without recreation.
+- **aws-eks-ci-oidc-access**: `cluster_enabled` removes the access entry and its policy association with the cluster while the OIDC provider and deploy role stay, so the pipeline that recreates the cluster keeps working.
+- **aws-eks-karpenter-prereqs**: `cluster_enabled` removes the node access entry with the cluster and replaces the controller role's trust with a deny-only statement while there is no issuer to trust; returning to `true` re-trusts the recreated cluster's OIDC provider.
+- **aws-eks-vpc**: `nat_gateway_enabled` removes the NAT gateways, their elastic IPs, and the private route tables' default routes, leaving the private subnets without managed egress for a cheaper pause.
+- **cloudflare-domain-baseline**: `custom_error_pages` maps Cloudflare custom page identifiers to `cloudflare_custom_pages` resources with state and HTTPS-URL validation, covering the reset-before-remove lifecycle the v5 provider requires.
+- The EKS and GKE environment-pause examples wire the new inputs, and adapter and contract checks pin them.
+
+---
+
+## [3.1.1] — 2026-10-30
+
+### Fixed
+
+- **gcp-gke-cluster**: `managed_prometheus = false` could not apply. It rendered only `managed_prometheus.enabled`, and GKE refuses to disable Managed Prometheus while its metric packages stay enabled. The module now sets `enable_components` to `SYSTEM_COMPONENTS` in the same update, which GKE accepts.
+
+### Added
+
+- **gcp-gke-cluster**: `monitoring_components` sets the cluster's monitoring components — passing the metric packages back in the same update that turns Managed Prometheus on, since turning it on alone does not restore them. An empty list, an unsupported component, and packages while disabling are refused at plan time. The GKE pause example restores the components on resume, kept in place by an adapter check.
+
+---
+
+## [3.1.0] — 2026-10-29
+
+### Added
+
+- **aws-eks-nodegroup**: `node_count` pins the managed node group to a fixed size — `0` removes every node while the group and its cluster remain, matching `gcp-gke-nodepool`'s pause input.
+- **aws-eks-aurora-cluster**: `activation_policy` — `NEVER` removes the cluster's instances while the cluster and its data stay in place for a return to `ALWAYS`, matching the Cloud SQL pause. A `moved` block carries an existing single writer across to its counted address without recreation.
+- **karpenter-controller-contract**: a resource-less module carrying the Karpenter controller's replica count, placement, preference policy, and PriorityClass contract, shared by the AWS and GCP controller modules so both expose the same pause-and-reinstall inputs and their rendered values agree.
+- **gcp-gke-cluster**: Managed Prometheus can be switched off for a pause; the pause examples guard its return before the Karpenter controller reinstalls.
+- **aws-eks-environment-pause** example: the same two-root pause on EKS — baseline node group at zero, Aurora instances removed with the cluster kept, the controller removed with its CRDs kept by Helm.
+- Contract-test coverage for the new inputs, example-root validation, and the shared controller contract.
+
+### Changed
+
+- **aws-eks-karpenter-controller**, **gcp-karpenter-controller-release**, **gcp-karpenter-controller**: the controller modules now take replicas, preference policy, PriorityClass, and placement through `karpenter-controller-contract` instead of carrying the logic privately.
+
+---
+
+## [3.0.0] — 2026-10-29
+
+### Added
+
+- **gcp-gke-nodepool**: `node_count` pins the pool to a fixed size with the autoscaler off — `0` removes every node while the pool resource and its cluster remain, so a paused environment keeps its node-pool identity; returning to `null` restores the same autoscaling bounds.
+- **gcp-cloudsql-postgres**: `activation_policy` — `NEVER` stops the primary instance, suspending instance charges while storage and IP charges continue and the instance and its data stay in place for a return to `ALWAYS`. `NEVER` is refused while `reader_instance_count` is above zero (Cloud SQL does not support `NEVER` on a read replica), and a null leaves the policy unset — the provider plans `ALWAYS`, so an existing consumer re-plans to zero changes.
+- **gcp-karpenter-crds**, **gcp-karpenter-controller-release**: the CRDs and the controller are now separate modules — the CRD chart installs on its own so the controller release can be removed while the CRDs stay installed for a later return, and the release sets `skip_crds` so Helm never claims the chart's own CRD copies.
+- **gcp-gke-environment-pause** example: a two-root pause of a GKE environment — baseline pool held at zero nodes, Cloud SQL stopped, Karpenter controller removed with its CRDs kept — with a guard that refuses the pause while Karpenter still has nodes.
+- Contract-test coverage for the pause inputs and the karpenter split, raising the suite to 73 cases.
+
+### Changed
+
+- **gcp-karpenter-controller** now composes `gcp-karpenter-crds` and `gcp-karpenter-controller-release` instead of installing both charts itself. Rendered Helm values are unchanged, and `moved` blocks carry releases installed before the split across without recreation — they plan a single in-place `skip_crds` update.
+- **terraform-contract-tests** job timeout raised to two hours; the suite's contract run plus the coverage re-run no longer fit the default one-hour limit.
+
+---
+
+## [2.9.0] — 2026-10-27
+
+### Added
+
+- **gcp-gke-cluster**: `location_mode` selects the control-plane topology. `"regional"` (the default) keeps the previous shape — the cluster at `google_region` with nodes pinned to `google_region_zone` via `node_locations`. `"zonal"` places the cluster and its nodes at `google_region_zone` with a single-zone control plane, which is unavailable during control-plane upgrades and zone outages; changing the mode on an existing cluster forces its replacement.
+- **gcp-gke-nodepool**: `google_container_cluster_location` names the location of the cluster the pool joins — pass the `gcp-gke-cluster` output `google_container_cluster_gke_cluster_location`. Left null the pool takes `google_region`, which is correct for regional clusters only. A lifecycle precondition fails the plan when the pool location contradicts the location embedded in `google_container_cluster_self_link` — at plan time for an existing cluster whose self-link is known, and at apply time for a cluster created in the same run — instead of surfacing as a provider refusal.
+- **gcp-gke-full-stack** example: both node pools now wire `google_container_cluster_location` from the cluster output, so a zonal `location_mode` plans pools in the zone rather than tripping the mismatch guard. The README names the corresponding requirement on `gcp-gke-karpenter-controller`'s `cluster_location`.
 
 ---
 
@@ -915,7 +1002,7 @@ Existing consumers update by:
 
 ### Infrastructure
 
-- Replace LICENSE.md with full Apache 2.0 LICENSE file for OSS compliance.
+- Replace LICENSE with full Apache 2.0 LICENSE file for OSS compliance.
 
 ### Documentation
 

@@ -1,3 +1,16 @@
+# Copyright (c) 2017–present Tomshley LLC
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 variable "project_id" {
   type        = string
   description = "GCP project ID."
@@ -111,6 +124,22 @@ variable "availability_type" {
   validation {
     condition     = contains(["ZONAL", "REGIONAL"], var.availability_type)
     error_message = "availability_type must be ZONAL or REGIONAL."
+  }
+}
+
+variable "activation_policy" {
+  type        = string
+  default     = null
+  description = "Activation policy for the primary instance — ALWAYS keeps it running; NEVER stops it, which suspends instance charges while storage and IP address charges continue and leaves the instance and its data in place for a return to ALWAYS. Null leaves the policy unset, which the provider plans as ALWAYS — the long-standing behavior — so an existing consumer re-plans to zero changes. While NEVER, changes to this module's database and users cannot be applied; plans still succeed. NEVER is refused while reader_instance_count is above zero: Cloud SQL does not support NEVER for a read replica, so its readers would keep running and billing."
+
+  validation {
+    condition     = var.activation_policy == null ? true : contains(["ALWAYS", "NEVER"], var.activation_policy)
+    error_message = "activation_policy must be ALWAYS or NEVER (ON_DEMAND is deprecated by Cloud SQL)."
+  }
+
+  validation {
+    condition     = var.activation_policy != "NEVER" || var.reader_instance_count == 0
+    error_message = "activation_policy NEVER requires reader_instance_count = 0; Cloud SQL does not support NEVER for a read replica."
   }
 }
 
